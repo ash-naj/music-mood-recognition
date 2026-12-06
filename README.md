@@ -8,8 +8,8 @@ mood categories: *happy/upbeat*, *calm/chill*, *sad* or *tense/angry*. The model
 **DEAM** (1,802 songs rated by listeners every 0.5 s), then applied to 24,980 clips of **FMA medium** to compare
 the mood of 16 genres. The proposal is in [`Proposal.pdf`](Proposal.pdf), the slides in
 [`presentation.pdf`](presentation.pdf) (speaker notes: [`presentation_notes.md`](presentation_notes.md)).
-[`STUDY_GUIDE.md`](STUDY_GUIDE.md) explains every step of the project
-from the beginning.
+[`STUDY_GUIDE.md`](STUDY_GUIDE.md) (also as [`STUDY_GUIDE.pdf`](STUDY_GUIDE.pdf)) explains every step of the
+project from the beginning.
 
 ```
             arousal (energetic)
@@ -184,7 +184,9 @@ Rscript prepare_labels.R                # step 2: needs R 4.x, base R only
 ## Project structure
 
 ```
-├── README.md, STUDY_GUIDE.md, Proposal.pdf, presentation.pdf, presentation_notes.md
+├── README.md, Proposal.pdf
+├── STUDY_GUIDE.md / .pdf   how to study the project, step by step
+├── presentation.pdf, presentation_notes.md   slides and what to say on each
 ├── requirements.txt        Python packages
 ├── get_data.ps1 / .sh      download the prepared data from the release
 ├── download_data.sh        step 0
