@@ -1,0 +1,5 @@
+group,songs,steps,step_rmse_valence,step_ccc_valence,step_rmse_arousal,step_ccc_arousal,song_rmse_valence,song_ccc_valence,song_rmse_arousal,song_ccc_arousal,mood_accuracy,mood_macro_f1
+45 s excerpts,262,15720,0.1913,0.6668,0.1833,0.7807,0.1822,0.684,0.1726,0.7975,0.6412,0.541
+full songs,9,3821,0.2667,0.624,0.1837,0.6798,0.2642,0.5873,0.1594,0.6397,0.4444,0.3333
+raters agreed,136,11196,0.2107,0.6899,0.1716,0.7832,0.1741,0.7188,0.1514,0.833,0.6397,0.524
+raters disagreed,135,8345,0.2048,0.6184,0.198,0.7462,0.1964,0.6412,0.1908,0.7601,0.6296,0.5654

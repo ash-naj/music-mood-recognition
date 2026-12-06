@@ -2,9 +2,7 @@
 numpy
 pandas
 librosa
-soundfile
-tqdm
-# model, training, evaluation
+# model, training, evaluation, figures
 torch
 scikit-learn
 matplotlib

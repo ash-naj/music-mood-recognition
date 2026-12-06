@@ -1,11 +1,7 @@
-# datasets and generated spectrograms (about 37 GB, re-create with download_data.sh + make_spectrograms.py)
+# datasets and spectrograms (37 GB): get them with get_data.ps1 / get_data.sh
 data/
 
 # python
 .venv/
 __pycache__/
 *.pyc
-
-# training outputs
-checkpoints/
-*.pt

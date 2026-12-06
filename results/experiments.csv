@@ -1,0 +1,6 @@
+name,use_lstm,bidirectional,shift,weighted,best_epoch,val_rmse_valence,val_rmse_arousal,val_ccc_valence,val_ccc_arousal,val_ccc_mean
+cnn_lstm_bi,True,True,0,False,23,0.2085,0.1837,0.6146,0.8088,0.7117
+cnn_lstm_uni,True,False,0,False,59,0.1939,0.1772,0.6531,0.8082,0.7306
+cnn_lstm_bi_shift2,True,True,2,False,44,0.2013,0.1828,0.6329,0.8026,0.7178
+cnn_lstm_bi_weighted,True,True,0,True,44,0.2017,0.1799,0.6349,0.809,0.7219
+cnn_only,False,False,0,False,52,0.2266,0.2052,0.5201,0.7342,0.6272

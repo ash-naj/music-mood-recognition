@@ -3,18 +3,13 @@
 #
 # Run from the repository folder in PowerShell:
 #     powershell -ExecutionPolicy Bypass -File .\get_data.ps1
-# Without the openSMILE features (only needed for the step-7 baseline, saves 0.6 GB):
-#     powershell -ExecutionPolicy Bypass -File .\get_data.ps1 -NoBaseline
 #
 # Safe to run again: finished files are skipped, interrupted downloads continue where they stopped.
-
-param([switch]$NoBaseline)
 
 $ErrorActionPreference = "Stop"
 $URL = "https://github.com/ash-naj/music-mood-recognition/releases/download/data-v1"
 $FILES = @("core.zip", "fma_spectrograms_1.zip", "fma_spectrograms_2.zip", "fma_spectrograms_3.zip",
            "fma_spectrograms_4.zip", "fma_spectrograms_5.zip")
-if (-not $NoBaseline) { $FILES += "deam_features.zip" }
 
 Set-Location $PSScriptRoot                         # the zips contain paths like data\aligned\2.npz
 $DOWNLOADS = "data\_downloads"
@@ -62,7 +57,6 @@ $CHECKS = [ordered]@{
     "data\spectrograms\fma"  = 24980    # one .npy per FMA clip
     "data\deam\annotations"  = 3610     # raw DEAM annotation CSVs (averaged and per rater)
 }
-if (-not $NoBaseline) { $CHECKS["data\deam\features"] = 1802 }   # one openSMILE .csv per DEAM song
 
 $all_ok = $true
 foreach ($folder in $CHECKS.Keys) {
@@ -78,7 +72,6 @@ if ($all_ok) { Write-Host "`nAll data is in place. Continue with step 4 in READM
 else {
     Write-Host "`nSomething is missing. Only that part needs to be downloaded again:"
     Write-Host "  data\spectrograms\fma missing -> delete data\_downloads\fma_spectrograms_*.done"
-    Write-Host "  data\deam\features missing    -> delete data\_downloads\deam_features.zip.done"
     Write-Host "  anything else missing        -> delete data\_downloads\core.zip.done"
     Write-Host "then run the script again (it skips every zip that still has its .done file)."
 }
