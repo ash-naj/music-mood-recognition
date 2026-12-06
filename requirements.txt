@@ -1,0 +1,10 @@
+# data preparation
+numpy
+pandas
+librosa
+soundfile
+tqdm
+# model, training, evaluation
+torch
+scikit-learn
+matplotlib
