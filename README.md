@@ -206,7 +206,26 @@ default `torch` runs on the CPU: training works, but slowly.
 .venv\Scripts\python -c "import torch; print(torch.__version__, 'GPU:', torch.cuda.is_available())"
 ```
 
-If these print the expected values, the laptop is ready. Continue with **step 4** in the Handoff below.
+If these print the expected values, the laptop is ready.
+
+### 5 — Working on the repository (send your work back)
+
+1. **Accept the collaborator invitation** (once): <https://github.com/ash-naj/music-mood-recognition/invitations>.
+   Without it you can read and clone the repository, but not push.
+2. **Before you start working**, get the latest version: `git pull`
+3. **After finishing a step** (or part of one):
+   ```powershell
+   git status                               # check what changed; data\ and .venv\ must NOT appear
+   git add make_split.py splits README.md   # the files you made or changed
+   git commit -m "Step 4: mood categories, split, normalisation"
+   git push
+   ```
+   The first `git push` on Windows opens a browser window to sign in to GitHub (Git Credential Manager, part of
+   Git for Windows).
+4. Each finished step also updates this README: tick it in **Progress**, set it to ✅ in the pipeline table, and add
+   a short entry under **What has been done so far**, with the numbers and any design decisions.
+
+Then continue with **step 4** in the Handoff below.
 
 ### What is in each zip
 
@@ -225,9 +244,14 @@ spectrogram settings must change (see **Rebuilding the data from scratch**).
 
 ## 🧭 Handoff: how to finish the project (steps 4–10)
 
-Each step is one script in the repository root, with a `STEP N` header comment, run from the root
-(`.venv/bin/python make_split.py`). Small outputs that every teammate must share (split, normalisation statistics)
-go in `splits/` and **are committed**; big or re-creatable outputs go in `data/`, `checkpoints/` or `results/`.
+Each step is one script in the repository root, with a `STEP N` header comment, run from the root:
+`.venv\Scripts\python make_split.py` on Windows, `.venv/bin/python make_split.py` on Linux/macOS.
+
+Where outputs go:
+- `splits/`: the split and normalisation statistics every teammate must share → **committed**
+- `results/`: metrics CSVs, FMA predictions, figures (small, needed for the report) → **committed**
+- `checkpoints/`: trained models (`*.pt`, large) → **not committed** (in `.gitignore`)
+- `data/`: datasets → **not committed** (shared through the release instead)
 
 ### Step 4 — mood categories, train/val/test split, normalisation → `make_split.py`
 
@@ -324,7 +348,7 @@ go in `splits/` and **are committed**; big or re-creatable outputs go in `data/`
   comments over clever one-liners. Comments in the existing scripts were written by hand: don't rewrite them.
 - One script per step, `STEP N` in its header comment, run from the repository root (paths are relative).
 - Python lives in `.venv/` (`requirements.txt`); `prepare_labels.R` uses R 4.x with **base R only** (no tidyverse).
-- Never commit `data/`, `.venv/`, `checkpoints/` or `*.pt` (see `.gitignore`). Do commit `splits/`.
+- Never commit `data/`, `.venv/`, `checkpoints/` or `*.pt` (see `.gitignore`). Do commit `splits/` and `results/`.
 - GPU: RTX 4050 Laptop, **6 GB VRAM** — keep batch size × sequence length small and use mixed precision.
 - When a step is finished: tick it in **Progress**, set it to ✅ in the pipeline table, add a short entry under
   **What has been done so far** (numbers and any design decision), and push.
@@ -406,6 +430,7 @@ Group Project/
 ├── prepare_labels.R        step 2 (R): DEAM annotations → clean valence/arousal label tables
 ├── align_slices.py         step 3: spectrogram slices paired with labels
 ├── splits/                 step 4 output, committed (to be created)
+├── results/                steps 6–10 output: metrics, predictions, figures, committed (to be created)
 ├── .gitignore
 ├── .venv/                  Python environment (not in git)
 └── data/                   not in git, about 37 GB
