@@ -8,7 +8,7 @@
 ![PyTorch](https://img.shields.io/badge/PyTorch-2.15-EE4C2C?logo=pytorch&logoColor=white)
 ![R](https://img.shields.io/badge/R-base-276DC3?logo=r&logoColor=white)
 ![librosa](https://img.shields.io/badge/librosa-audio-8A2BE2)
-![Status](https://img.shields.io/badge/status-data%20prep-yellow)
+![Status](https://img.shields.io/badge/status-data%20prep%20(steps%200–3%20done)-yellow)
 
 Intro to AI Lab · Group project · Arshia Najmaei, Gleb Matyushev, Aliyev Huseyn, Mykyta Kulakov
 
@@ -37,6 +37,8 @@ The full proposal is in [`Proposal.pdf`](Proposal.pdf).
 > of the project. The checklist under **Progress** below is the source of truth for what is done (`[x]`) and what
 > is not (`[ ]`). Keep it updated: mark items done as they are finished.
 
+*Last updated: 6 December 2026 — data preparation steps 0–3 done.*
+
 ### The pipeline at a glance
 
 | Step | File | Input | Output | Status |
@@ -45,9 +47,10 @@ The full proposal is in [`Proposal.pdf`](Proposal.pdf).
 | 1 | `make_spectrograms.py` | MP3s | `data/spectrograms/{deam,fma}/*.npy` | ✅ done |
 | 2 | `prepare_labels.R` | DEAM annotation CSVs | `data/labels/*.csv` | ✅ done |
 | 3 | `align_slices.py` | spectrograms + labels | `data/aligned/*.npz` (slice, label) pairs | ✅ done |
-| 3b | *(not written yet)* | labels | mood labels, train/val/test split, normalisation | ⏳ next |
-| 4 | *(not written yet)* | aligned data | trained CNN + LSTM | ⏳ |
-| 5 | *(not written yet)* | model + FMA spectrograms | mood per FMA clip, per genre | ⏳ |
+| 4 | *(not written yet)* | labels | mood labels, train/val/test split, normalisation | ⏳ next |
+| 5 | *(not written yet)* | aligned data | PyTorch `Dataset` / `DataLoader` | ⏳ |
+| 6 | *(not written yet)* | aligned data | trained CNN + LSTM | ⏳ |
+| 7 | *(not written yet)* | model + FMA spectrograms | mood per FMA clip, per genre | ⏳ |
 
 ### What has been done so far
 
@@ -75,7 +78,7 @@ The full proposal is in [`Proposal.pdf`](Proposal.pdf).
      frames `[t·42 − 21, t·42)`, e.g. 15.0 s → frames 609–629. Reason: a rater's slider at *t* reacts to sound
      already heard, not to sound still to come. Shifting by a further 1–2 s for reaction delay is a planned experiment.
    - The unlabelled first 15 s are not used. The 58 full songs keep their whole length (up to 1,223 slices);
-     cutting them into equal-length chunks for batching is left to the `Dataset` (step F).
+     cutting them into equal-length chunks for batching is left to the `Dataset` (step 5).
    - Checked: every curve starts at 15.0 s with no gaps, all values within −1…+1, every window inside its spectrogram.
 
 ### What has to be done next (in order)
