@@ -63,7 +63,8 @@ across genres. The full proposal is in [`Proposal.pdf`](Proposal.pdf).
 
 1. **Data downloaded and verified.** DEAM: 1,802 songs (1,744 excerpts of 45 s, IDs 2–2000; 58 full songs,
    IDs 2001–2058) with crowd-sourced valence/arousal. FMA medium: 25,000 clips of 30 s, 16 top-level genres.
-   `data/` is **not in git** (37 GB); anyone can rebuild it, see **Rebuilding the data**.
+   `data/` is **not in git** (37 GB). The part needed for steps 4–10 (~8 GB) is in the
+   [`data-v1` release](https://github.com/ash-naj/music-mood-recognition/releases/tag/data-v1): see **Getting the data**.
 2. **Audio → log-mel spectrograms** (`make_spectrograms.py`). Settings are fixed and must stay the same for
    DEAM and FMA:
    - 22,050 Hz mono, `n_fft` 2048, `hop` 525, 128 mel bands, `power_to_db(ref=1.0)` (absolute dB, so loudness
@@ -87,6 +88,138 @@ across genres. The full proposal is in [`Proposal.pdf`](Proposal.pdf).
      frames `[t·42 − 21, t·42)`, e.g. 15.0 s → frames 609–629. Reason: a rater's slider at *t* reacts to sound
      already heard, not to sound still to come. Shifting by a further 1–2 s for reaction delay is a planned experiment.
    - Checked: every curve starts at 15.0 s with no gaps, all values within −1…+1, every window inside its spectrogram.
+
+---
+
+## ⬇️ Getting the data (do this first on a new laptop)
+
+The raw datasets (37 GB of MP3s) are **not needed** for steps 4–10. Everything the remaining steps use, the
+spectrograms, the aligned slices and the labels, is in the
+[**`data-v1` release**](https://github.com/ash-naj/music-mood-recognition/releases/tag/data-v1): 7 zips,
+7.9 GB to download, 9.4 GB once unpacked.
+
+### What you need first (Windows)
+
+- **Git**: <https://git-scm.com/download/win>
+- **Python 3.12 or newer**: <https://www.python.org/downloads/> (tick *"Add python.exe to PATH"* in the installer)
+- **Windows 10 or 11**: the script uses `curl.exe` and `tar.exe`, which come with Windows
+- **About 12 GB of free disk space**: 9.4 GB for the data, plus room for one zip while it is being unpacked
+- Put the repository in a **short path** such as `C:\projects\`. Some DEAM annotation paths are long, and
+  Windows can refuse paths over 260 characters
+
+### 1 — Get the code and the data
+
+Open **PowerShell** (Start menu → "PowerShell") and run:
+
+```powershell
+cd C:\projects                                         # any folder with a short path
+git clone https://github.com/ash-naj/music-mood-recognition.git
+cd music-mood-recognition
+powershell -ExecutionPolicy Bypass -File .\get_data.ps1
+```
+
+`-ExecutionPolicy Bypass` lets this one script run without changing any Windows settings. To skip the openSMILE
+features (only needed for the step-7 baseline, 0.6 GB less), add `-NoBaseline` at the end.
+Linux / macOS: `./get_data.sh`, or `./get_data.sh --no-baseline`.
+
+**What the script does, for each zip:**
+1. Downloads it from the release into `data\_downloads\`. If the connection drops, run the script again: it
+   continues the download where it stopped.
+2. Compares its **SHA-256 checksum** with `SHA256SUMS.txt` from the release. A damaged download is deleted and
+   the script stops: run it again to download that zip again.
+3. Unpacks it into the repository folder. The zips already contain the `data\...` paths, so every file lands in
+   the right place.
+4. Deletes the zip to save space and writes `data\_downloads\<zip>.done`, so a second run skips it.
+
+At the end it counts the files in every folder. **A complete download ends like this:**
+
+```
+OK       data\aligned  (1802 files)
+OK       data\labels  (2 files)
+OK       data\spectrograms\fma  (24980 files)
+OK       data\deam\annotations  (3610 files)
+OK       data\deam\features  (1802 files)
+OK       data\fma\fma_metadata\tracks.csv
+OK       data\fma\fma_metadata\genres.csv
+OK       data\spectrograms\fma_failed.txt
+
+All data is in place. Continue with step 4 in README.md.
+```
+
+If any line says `MISSING`, download **only that part** again: delete its `.done` marker and rerun the script.
+Every zip that still has its marker is skipped.
+
+| `MISSING` line | Delete this, then run `get_data.ps1` again |
+|---|---|
+| `data\spectrograms\fma` | `data\_downloads\fma_spectrograms_*.done` |
+| `data\deam\features` | `data\_downloads\deam_features.zip.done` |
+| anything else | `data\_downloads\core.zip.done` |
+
+A zip whose checksum does not match is deleted automatically and fetched again on the next run.
+
+### 2 — How the folder must look afterwards
+
+```
+music-mood-recognition\
+├── README.md, get_data.ps1, align_slices.py, …     (from git)
+└── data\                                            (from the release, not in git)
+    ├── aligned\             1,802 files  2.npz … 2058.npz     DEAM training data: X (n,128,21), Y (n,2), time_s
+    ├── labels\              dynamic_labels.csv, song_labels.csv
+    ├── spectrograms\
+    │   ├── fma\             24,980 files  000002.npy … 155314.npy   (128, ~1260) each
+    │   └── fma_failed.txt   the 20 FMA clips that do not exist
+    ├── fma\fma_metadata\    tracks.csv, genres.csv
+    ├── deam\annotations\    raw DEAM ratings (averaged and per rater)
+    ├── deam\features\       1,802 openSMILE .csv files (unless -NoBaseline)
+    └── _downloads\          the script's bookkeeping (*.done files), can be deleted when finished
+```
+
+The `data\` folder must sit **directly inside the repository folder**, because all scripts use paths like
+`data/aligned/2.npz` relative to the repository root.
+
+### Downloading by hand instead (if the script does not work)
+
+Download every `.zip` from the [release page](https://github.com/ash-naj/music-mood-recognition/releases/tag/data-v1)
+and unpack each one **into the repository folder itself**: right-click → *Extract All…* → set the target to the
+`music-mood-recognition` folder. ⚠️ Windows suggests a new folder named after the zip, like
+`...\core\data\aligned`, which is wrong: remove the zip name from the path, so the result is
+`music-mood-recognition\data\aligned`. Then compare with the tree above.
+
+### 3 — Python environment
+
+```powershell
+python -m venv .venv
+.venv\Scripts\pip install -r requirements.txt
+```
+
+With an **NVIDIA GPU**, first install the CUDA build of PyTorch: get the exact command from
+<https://pytorch.org/get-started/locally/> (Windows · Pip · CUDA), then run the line above. Without a GPU, the
+default `torch` runs on the CPU: training works, but slowly.
+
+### 4 — Quick check that everything loads
+
+```powershell
+.venv\Scripts\python -c "import numpy as np; d = np.load('data/aligned/2.npz'); print(d['X'].shape, d['Y'].shape, d['time_s'][0])"
+# expected: (60, 128, 21) (60, 2) 15.0
+.venv\Scripts\python -c "import numpy as np; print(np.load('data/spectrograms/fma/000002.npy').shape)"
+# expected: (128, 1260)
+.venv\Scripts\python -c "import torch; print(torch.__version__, 'GPU:', torch.cuda.is_available())"
+```
+
+If these print the expected values, the laptop is ready. Continue with **step 4** in the Handoff below.
+
+### What is in each zip
+
+| Zip | Size | Unpacks to | Needed for |
+|---|---|---|---|
+| `core.zip` | 0.6 GB | `data/aligned/`, `data/labels/`, `data/fma/fma_metadata/{tracks,genres}.csv`, `data/spectrograms/fma_failed.txt`, `data/deam/annotations/` | steps 4–10 |
+| `fma_spectrograms_1…5.zip` | 6.7 GB | `data/spectrograms/fma/` (24,980 clips, split into 5 zips because GitHub allows at most 2 GB per file) | step 9 |
+| `deam_features.zip` | 0.6 GB | `data/deam/features/` (openSMILE) | step 7 baseline only |
+| `SHA256SUMS.txt` | — | the checksums the script compares against | |
+
+Not included, because no remaining step needs them: the MP3s, `data/spectrograms/deam/` (already inside
+`data/aligned/`, minus the unlabelled first 15 s) and the rest of the FMA metadata. Re-create them only if the
+spectrogram settings must change (see **Rebuilding the data from scratch**).
 
 ---
 
@@ -210,6 +343,7 @@ Legend: `[x]` done · `[ ]` to do.
 - [x] PyTorch 2.15 + CUDA verified on the RTX 4050
 - [x] `.gitignore` (excludes `data/`, `.venv/`, model checkpoints)
 - [x] Git repository for the group (GitHub)
+- [x] Prepared data published as the `data-v1` release + `get_data.ps1` / `get_data.sh` download scripts
 
 ### 1. Data preparation
 - [x] Convert DEAM audio to log-mel spectrograms (22,050 Hz mono, 128 mel bands, hop 525 → exactly 21 frames per 0.5 s, absolute dB, float16) → `data/spectrograms/deam/` (1,802 files, 0 failures, 951 MB)
@@ -266,7 +400,8 @@ Group Project/
 ├── README.md               this file
 ├── Proposal.pdf            project proposal
 ├── requirements.txt        Python packages (install into .venv/)
-├── download_data.sh        step 0: downloads and unpacks both datasets (resumable)
+├── get_data.ps1 / .sh      downloads the prepared data (steps 0–3 output) from the release: start here
+├── download_data.sh        step 0: downloads and unpacks the raw datasets (only to rebuild from scratch)
 ├── make_spectrograms.py    step 1: MP3 → log-mel spectrogram .npy files
 ├── prepare_labels.R        step 2 (R): DEAM annotations → clean valence/arousal label tables
 ├── align_slices.py         step 3: spectrogram slices paired with labels
@@ -292,9 +427,10 @@ Group Project/
     └── aligned/            1,802 × <song_id>.npz: X (n_steps, 128, 21), Y (n_steps, 2), time_s
 ```
 
-## Rebuilding the data
+## Rebuilding the data from scratch
 
-Only needed on a new machine; run in this order from the repository root.
+Not needed normally (use **Getting the data**). Only if the spectrogram settings change or the release is gone;
+run in this order from the repository root.
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt   # Python environment
