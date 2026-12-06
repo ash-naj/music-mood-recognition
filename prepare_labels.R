@@ -15,8 +15,9 @@ valence_values <- as.matrix(valence[, -1])
 arousal_values <- as.matrix(arousal[, -1])
 
 dynamic_rows <- list()                        # create a variable for each of the songs
-n_steps <- numeric(nrow(valence))             # create a variable that holds how many 0.5 second long label the song has
+n_steps <- numeric(nrow(valence))             # create a vector of 1802 size [nrow(valence) = 1802] that holds how many 0.5 second long label the song has
 
+# this 
 for (i in 1:nrow(valence)) {
   song_id <- valence$song_id[i]
 
