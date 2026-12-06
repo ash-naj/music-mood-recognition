@@ -44,7 +44,8 @@ The full proposal is in [`Proposal.pdf`](Proposal.pdf).
 | 0 | `download_data.sh` | internet | `data/deam/`, `data/fma/` (~28 GB) | ✅ done |
 | 1 | `make_spectrograms.py` | MP3s | `data/spectrograms/{deam,fma}/*.npy` | ✅ done |
 | 2 | `prepare_labels.R` | DEAM annotation CSVs | `data/labels/*.csv` | ✅ done |
-| 3 | *(not written yet)* | spectrograms + labels | aligned (slice, label) pairs, mood labels, split | ⏳ next |
+| 3 | `align_slices.py` | spectrograms + labels | `data/aligned/*.npz` (slice, label) pairs | ✅ done |
+| 3b | *(not written yet)* | labels | mood labels, train/val/test split, normalisation | ⏳ next |
 | 4 | *(not written yet)* | aligned data | trained CNN + LSTM | ⏳ |
 | 5 | *(not written yet)* | model + FMA spectrograms | mood per FMA clip, per genre | ⏳ |
 
@@ -67,20 +68,28 @@ The full proposal is in [`Proposal.pdf`](Proposal.pdf).
    - `data/labels/song_labels.csv` — 1,802 rows: `song_id, valence_mean, valence_std, arousal_mean, arousal_std,
      n_steps, full_song`. The original 1–9 song ratings were rescaled with (x − 5) / 4 to match the curves.
    - Sanity check: song rating vs. average of its curve correlates r = 0.73 (valence) and r = 0.68 (arousal).
+4. **Spectrogram slices paired with labels** (`align_slices.py`) → `data/aligned/<song_id>.npz`, one file per song:
+   - `X` `(n_steps, 128, 21)` float16 — one 0.5 s slice per label; `Y` `(n_steps, 2)` float32 — valence, arousal;
+     `time_s` `(n_steps,)` — the label time of each slice. 1,802 songs, 129,995 slices, 676 MB.
+   - **Window rule (design decision):** the label at time *t* is paired with the 0.5 s that **ends** at *t*:
+     frames `[t·42 − 21, t·42)`, e.g. 15.0 s → frames 609–629. Reason: a rater's slider at *t* reacts to sound
+     already heard, not to sound still to come. Shifting by a further 1–2 s for reaction delay is a planned experiment.
+   - The unlabelled first 15 s are not used. The 58 full songs keep their whole length (up to 1,223 slices);
+     cutting them into equal-length chunks for batching is left to the `Dataset` (step F).
+   - Checked: every curve starts at 15.0 s with no gaps, all values within −1…+1, every window inside its spectrogram.
 
 ### What has to be done next (in order)
 
-1. **Align** spectrogram slices with labels: label at time *t* ↔ frames `[t·42, t·42 + 21)`. Drop the first 15 s.
-   The 58 full songs are much longer (up to 1,223 steps) — crop or chunk them to fit the 6 GB GPU.
-2. **Mood labels:** map (valence, arousal) quadrants to the 4 moods; centre point is a design choice to decide
+1. **Mood labels:** map (valence, arousal) quadrants to the 4 moods; centre point is a design choice to decide
    and document. Count songs per mood.
-3. **Split by song** (never by slice — slices of one song must not be in both train and test), fixed seed,
+2. **Split by song** (never by slice — slices of one song must not be in both train and test), fixed seed,
    saved to a file so every teammate uses the same split.
-4. **Normalisation** (per-mel-band mean/std) from the **training set only**.
-5. **PyTorch `Dataset` / `DataLoader`** for DEAM (slice sequences + label curves) and FMA (sequences only).
-6. **Model:** CNN encoder per 0.5 s slice → LSTM over the sequence → linear → (valence, arousal) per step.
+3. **Normalisation** (per-mel-band mean/std) from the **training set only**.
+4. **PyTorch `Dataset` / `DataLoader`** for DEAM (reads `data/aligned/`; cuts the 58 full songs into 60-step chunks so
+   batches have equal length) and FMA (sequences only).
+5. **Model:** CNN encoder per 0.5 s slice → LSTM over the sequence → linear → (valence, arousal) per step.
    Loss MSE and/or 1 − CCC, Adam, early stopping on validation CCC.
-7. **Baselines, evaluation, FMA genre analysis, plots, slides** — see the checklist below.
+6. **Baselines, evaluation, FMA genre analysis, plots, slides** — see the checklist below.
 
 ### Conventions for anyone (human or AI) working in this repo
 
@@ -115,7 +124,7 @@ Legend: `[x]` done · `[ ]` to do.
   - Check: the song-level rating correlates with the average of its 0.5 s curve (valence r = 0.73, arousal r = 0.68)
 - [ ] Define the quadrant → mood-label mapping (centre point is our design choice) and count songs per mood
 - [x] Convert DEAM audio to log-mel spectrograms (22,050 Hz mono, 128 mel bands, hop 525 → exactly 21 frames per 0.5 s, absolute dB, float16) → `data/spectrograms/deam/` (1,802 files, 0 failures, 951 MB)
-- [ ] Line up the spectrogram slices with the annotation timestamps (drop the first 15 s, handle the 58 full-length songs, IDs 2001–2058)
+- [x] Line up the spectrogram slices with the annotation timestamps → `data/aligned/` with `python align_slices.py` (label at *t* ↔ the 0.5 s ending at *t*; first 15 s dropped; full songs kept whole)
 - [ ] Train / validation / test split **by song**, with a fixed random seed, saved to a file so everyone uses the same split
 - [ ] Normalization statistics (per-mel-band mean/std) computed on the **training set only**
 - [x] Convert FMA clips to spectrograms with the same settings → `data/spectrograms/fma/`: 24,980 of 25,000 converted (7.6 GB, all 27–30 s long). The 20 failures are corrupt or empty MP3s that come with FMA itself, listed in `data/spectrograms/fma_failed.txt`; exclude them from the analysis
@@ -166,6 +175,7 @@ Group Project/
 ├── download_data.sh        step 0: downloads and unpacks both datasets (resumable)
 ├── make_spectrograms.py    step 1: MP3 → log-mel spectrogram .npy files (simple loop)
 ├── prepare_labels.R        step 2 (R): DEAM annotations → clean label tables
+├── align_slices.py         step 3: spectrogram slices paired with labels
 ├── .gitignore
 ├── .venv/                  Python environment (not for git)
 └── data/                   not for git, about 37 GB
@@ -181,9 +191,10 @@ Group Project/
     │   ├── deam/           1,802 × (128, frames) float16 .npy
     │   ├── fma/            24,980 × (128, frames) float16 .npy
     │   └── fma_failed.txt  the 20 broken FMA clips
-    └── labels/
-        ├── dynamic_labels.csv  one row per song per 0.5 s: valence, arousal (−1…+1)
-        └── song_labels.csv     one row per song: mean/std valence and arousal, n_steps, full_song
+    ├── labels/
+    │   ├── dynamic_labels.csv  one row per song per 0.5 s: valence, arousal (−1…+1)
+    │   └── song_labels.csv     one row per song: mean/std valence and arousal, n_steps, full_song
+    └── aligned/            1,802 × .npz: X (n_steps, 128, 21), Y (n_steps, 2), time_s
 ```
 
 ## Getting the data
@@ -198,6 +209,14 @@ It resumes interrupted downloads, checks each file's size and checksum, and skip
 
 ```bash
 Rscript prepare_labels.R      # about 2 s, writes data/labels/
+```
+
+## Pairing slices with labels
+
+Needs the spectrograms and the labels first.
+
+```bash
+.venv/bin/python align_slices.py   # about 3 s, writes data/aligned/
 ```
 
 ## Making the spectrograms

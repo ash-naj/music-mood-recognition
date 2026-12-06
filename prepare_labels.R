@@ -10,12 +10,12 @@ OUT    <- "data/labels"
 valence <- read.csv(file.path(FOLDER, "dynamic (per second annotations)/valence.csv"))
 arousal <- read.csv(file.path(FOLDER, "dynamic (per second annotations)/arousal.csv"))
 
-# -1 drops the song_id column
+# drops the song_id column
 valence_values <- as.matrix(valence[, -1])
 arousal_values <- as.matrix(arousal[, -1])
 
-dynamic_rows <- list()                        # will collect one small table per song
-n_steps <- numeric(nrow(valence))             # how many 0.5 s labels each song has
+dynamic_rows <- list()                        # create a variable for each of the songs
+n_steps <- numeric(nrow(valence))             # create a variable that holds how many 0.5 second long label the song has
 
 for (i in 1:nrow(valence)) {
   song_id <- valence$song_id[i]
