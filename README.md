@@ -36,6 +36,9 @@ The full proposal is in [`Proposal.pdf`](Proposal.pdf).
 > **If you are an AI assistant reading this repository:** this section is the complete current state
 > of the project. The checklist under **Progress** below is the source of truth for what is done (`[x]`) and what
 > is not (`[ ]`). Keep it updated: mark items done as they are finished.
+>
+> **Two kinds of label, don't mix them up:** *valence/arousal labels* are the raters' numbers (done, in
+> `data/labels/`); *mood categories* are the 4 words we derive from them (not done yet).
 
 *Last updated: 6 December 2026 — data preparation steps 0–3 done.*
 
@@ -47,7 +50,7 @@ The full proposal is in [`Proposal.pdf`](Proposal.pdf).
 | 1 | `make_spectrograms.py` | MP3s | `data/spectrograms/{deam,fma}/*.npy` | ✅ done |
 | 2 | `prepare_labels.R` | DEAM annotation CSVs | `data/labels/*.csv` | ✅ done |
 | 3 | `align_slices.py` | spectrograms + labels | `data/aligned/*.npz` (slice, label) pairs | ✅ done |
-| 4 | *(not written yet)* | labels | mood labels, train/val/test split, normalisation | ⏳ next |
+| 4 | *(not written yet)* | `data/labels/` (valence/arousal, done) | 4 mood categories, train/val/test split, normalisation | ⏳ next |
 | 5 | *(not written yet)* | aligned data | PyTorch `Dataset` / `DataLoader` | ⏳ |
 | 6 | *(not written yet)* | aligned data | trained CNN + LSTM | ⏳ |
 | 7 | *(not written yet)* | model + FMA spectrograms | mood per FMA clip, per genre | ⏳ |
@@ -83,8 +86,9 @@ The full proposal is in [`Proposal.pdf`](Proposal.pdf).
 
 ### What has to be done next (in order)
 
-1. **Mood labels:** map (valence, arousal) quadrants to the 4 moods; centre point is a design choice to decide
-   and document. Count songs per mood.
+1. **Mood categories:** the valence/arousal labels are done (step 2); what is missing is turning them into the
+   4 mood words (happy / calm / sad / tense) by quadrant. The centre point is a design choice to decide and
+   document. Count songs per mood.
 2. **Split by song** (never by slice — slices of one song must not be in both train and test), fixed seed,
    saved to a file so every teammate uses the same split.
 3. **Normalisation** (per-mel-band mean/std) from the **training set only**.
@@ -125,7 +129,7 @@ Legend: `[x]` done · `[ ]` to do.
   - `song_labels.csv`: song-level valence/arousal mean and std, n_steps, full_song
   - Everything is on the −1…+1 scale (song-level 1…9 mapped with (x − 5) / 4). Curves are trimmed where valence and arousal differ by one step
   - Check: the song-level rating correlates with the average of its 0.5 s curve (valence r = 0.73, arousal r = 0.68)
-- [ ] Define the quadrant → mood-label mapping (centre point is our design choice) and count songs per mood
+- [ ] Define the quadrant → mood-category mapping (happy / calm / sad / tense; centre point is our design choice) and count songs per mood
 - [x] Convert DEAM audio to log-mel spectrograms (22,050 Hz mono, 128 mel bands, hop 525 → exactly 21 frames per 0.5 s, absolute dB, float16) → `data/spectrograms/deam/` (1,802 files, 0 failures, 951 MB)
 - [x] Line up the spectrogram slices with the annotation timestamps → `data/aligned/` with `python align_slices.py` (label at *t* ↔ the 0.5 s ending at *t*; first 15 s dropped; full songs kept whole)
 - [ ] Train / validation / test split **by song**, with a fixed random seed, saved to a file so everyone uses the same split
